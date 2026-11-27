@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+:root { color-scheme: light; color: #172c28; background: #f2f4ef; font-family: Inter, system-ui, sans-serif; }
+.card { width: min(100%, 25rem); background: #fffef9; border: 1px solid #cdd8d0; border-radius: 1.25rem; padding: clamp(1.5rem, 6vw, 2.75rem); }
+.wordmark { display: flex; align-items: center; gap: .65rem; font-weight: 650; }
+.wordmark span { display: grid; place-items: center; width: 2rem; height: 2rem; background: #285847; color: white; border-radius: .55rem; font-family: Georgia, serif; }
+h1 { font-family: Georgia, serif; font-size: 2.5rem; line-height: 1.15; margin: 2rem 0 1.5rem; }
+label { display: grid; gap: .4rem; font-weight: 550; }
+input, button { width: 100%; min-height: 3rem; border-radius: .5rem; padding: .65rem .85rem; }
+input { background: white; border: 1px solid #82978b; font-weight: 400; }
+button { background: #265541; color: white; font-weight: 600; cursor: pointer; }
+button:disabled { opacity: .6; cursor: default; }
+:focus-visible { outline: 3px solid #457ca6; outline-offset: 3px; }
+.feedback:not(:empty) { margin-top: 1rem; color: #853c26; }
+strong { overflow-wrap: anywhere; }

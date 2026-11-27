@@ -1,11 +1,32 @@
 // Run only against a dedicated MySpace test project with two disposable Auth accounts.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { createClient } from "@supabase/supabase-js";
 
 const url = process.env.MYSPACE_TEST_URL;
 const key = process.env.MYSPACE_TEST_PUBLISHABLE_KEY;
 if (!url || !key?.startsWith("sb_publishable_")) throw Error("Set the test project URL and publishable key.");
+const endpoint = new URL(url);
+if (!["127.0.0.1", "localhost"].includes(endpoint.hostname)) {
+  const expected = process.env.MYSPACE_PROJECT_REF;
+  const linked = await readFile(new URL("../supabase/.temp/project-ref", import.meta.url), "utf8");
+  if (!expected || !/^[a-z0-9]{20}$/.test(expected) || linked.trim() !== expected ||
+      endpoint.href !== "https://" + expected + ".supabase.co/") {
+    throw Error("The test URL, linked project and confirmed MySpace project reference must agree.");
+  }
+}
+
+async function checkCredentialAccess(client, role) {
+  // A zero-row query checks access without retrieving credential contents.
+  for (const schema of ["public", "private"]) {
+    const result = await client.schema(schema).from("tenant_credentials").select("id").limit(0);
+    if (![400, 401, 403, 404, 406].includes(result.status) ||
+        !["PGRST106", "PGRST205", "42501", "42P01"].includes(result.error?.code)) {
+      throw Error("Credential access check was inconclusive or allowed for " + role + " in " + schema);
+    }
+  }
+}
 
 async function signIn(label) {
   const email = process.env["MYSPACE_TEST_" + label + "_EMAIL"];
@@ -25,6 +46,9 @@ function ok(result) {
 const a = await signIn("A");
 const b = await signIn("B");
 assert.notEqual(a.id, b.id, "Use distinct accounts.");
+const signedOut = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+await checkCredentialAccess(signedOut, "signed out");
+await checkCredentialAccess(a.client, "signed in");
 const title = "Isolation fixture " + randomUUID();
 const row = { title, spent_on: "2026-11-27", amount_paise: 123 };
 let category;
@@ -45,4 +69,4 @@ try {
   if (expense) ok(await b.client.from("expenses").delete().eq("id", expense));
   if (category) ok(await a.client.from("categories").delete().eq("id", category));
 }
-console.log("Passed two Auth logins, direct REST isolation and cross-user category checks.");
+console.log("Passed two Auth logins, direct REST isolation, cross-user category links and both credential-access checks.");

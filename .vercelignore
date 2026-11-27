@@ -1,0 +1,13 @@
+# The web build only needs the app and its build inputs.
+*
+!app/
+!app/**
+!next.config.mjs
+!next-env.d.ts
+!package.json
+!package-lock.json
+!postcss.config.mjs
+!tsconfig.json
+**/.env*
+**/*.pem
+**/*.key

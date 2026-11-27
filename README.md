@@ -11,9 +11,10 @@ For a full-stack check, apply the migration in `supabase/migrations` to a dedica
 Run `node tests/auth-api.mjs` with these values set privately in the process environment:
 
 - `MYSPACE_TEST_URL` and `MYSPACE_TEST_PUBLISHABLE_KEY` for that MySpace test instance.
+- For hosted checks, set `MYSPACE_PROJECT_REF` to the reference independently verified for MySpace in the Supabase dashboard. Link the CLI from this repository to that same project. The test checks its reference against both the local link and the test URL before making a request.
 - `MYSPACE_TEST_A_EMAIL`, `MYSPACE_TEST_A_PASSWORD`, `MYSPACE_TEST_B_EMAIL` and `MYSPACE_TEST_B_PASSWORD` for the two test accounts.
 
-The script signs in both accounts and uses their sessions to check direct REST reads, updates, deletes, forged ownership and cross-user category links. Use disposable data. Do not supply a privileged key.
+The script signs in both accounts and uses their sessions to check direct REST reads, updates, deletes, forged ownership and cross-user category links. It probes the default and private schemas for credential access, both signed out and signed in, without retrieving token contents. Use disposable data. Do not supply a privileged key.
 
 ## Hosted setup and phone check
 

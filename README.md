@@ -14,16 +14,15 @@ The owner reports that Phase 0 was applied manually to `myspace` (`govfmopcoriqa
 
 ## Current local implementation
 
-The redesigned sign-in now redirects an existing session to `/today`. The Today route reads the signed-in user's RLS-scoped tasks, categories and same-day expenses. It supports creating and completing tasks, setting one of three priority slots, and entering an expense in paise with a category and worth tag. A new migration adds date-oriented indexes. It has not been applied to any hosted project.
+Phase 1 (Money) is implemented locally: quick entry parses rupee amounts into whole paise, categories and Needed/Worth it/Regret tags, monthly list and totals, category/tag breakdowns, review filters, and manual edit/delete. Tenant-imported expense facts remain read-only while the owner can edit personal annotations. A new additive index migration is in `supabase/migrations/20261129000001_planner_indexes.sql`; it is for a future approved database change and has not been applied anywhere hosted.
 
-The local build, typecheck and existing five database policy tests pass. These tests do not verify the new Today UI against a live Supabase instance. Existing expense edit/review/month screens, goals, budgets, PWA support, signup and password reset are not implemented. Phases 1–3 are therefore incomplete.
+Phase 2 (Today/PWA), Phase 3 (Month/goals/budget), and Phase 5 (weekly review/export) are next. Phase 4 (Tenant sync), shared MySpace/Tenant accounts, sign-up/password reset, and Tenant work are outside the current MySpace-only scope. Tenant has uncommitted work and remains untouched. Do not treat MySpace sign-in as Tenant authorization. Hosted sign-up remains disabled.
 
-The shared account design and Tenant implementation are pending. Tenant is dirty and was left untouched. The MySpace hosted Auth provider still has public sign-up disabled. No deployment or hosted setting/database change was made.
+Validation for Phase 1: local synthetic PostgreSQL policy/constraint tests and money/date tests, TypeScript typecheck, production build and `git diff --check`. These do not verify browser interaction against hosted Supabase. No hosted migration or Auth setting was changed and no deployment occurred. Hosted-only behavior remains not verified.
 
 ### Resume next
 
-Finish local Money editing and review, then Month, goals, budget and PWA behavior. Extend automated tests for amount parsing, totals and date boundaries before treating those screens as working. Keep shared identity and Tenant sync blocked until Tenant has a clean reviewable checkout, then implement invitation enforcement, identity linking and Tenant server authorization as a separate security review. Phase 4 hosted SQL and MySpace migration application need the user's approval with target, SQL, backup and rollback shown first.
-
+Continue with Phase 2 on the Today screen and PWA. Before applying the new planner index migration or changing Auth settings, show the target, exact SQL, backup and rollback plan and obtain approval. Do not replay or edit `20261127000001_phase_zero.sql`.
 ## Local checks
 
 Use Node 24 and npm. Install with `npm ci`. Run `npm test`, `npm run build` and `npm run typecheck`. The database suite runs the migration in embedded PostgreSQL with a synthetic Auth schema, two users, API roles and the verified subject normally supplied by Supabase. It exercises actual SQL policies, grants and constraints. It does not start Supabase Auth or PostgREST.

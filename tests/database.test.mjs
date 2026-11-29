@@ -44,6 +44,7 @@ before(async () => {
   `);
   await db.query("insert into auth.users values ($1), ($2)", [alice, bob]);
   await db.exec(await readFile(new URL("../supabase/migrations/20261127000001_phase_zero.sql", import.meta.url), "utf8"));
+  await db.exec(await readFile(new URL("../supabase/migrations/20261129000001_planner_indexes.sql", import.meta.url), "utf8"));
   await db.query("insert into public.sync_state(user_id) values ($1)", [alice]);
   await db.query("insert into private.tenant_credentials(user_id, encrypted_token) values ($1, 'fixture')", [alice]);
   const result = await db.query(`insert into public.expenses
@@ -124,4 +125,16 @@ test("the database enforces priority capacity, original task date, month boundar
   await denied(db.query("insert into budgets(month, limit_paise) values (date '2026-11-30', 100)"), "23514");
   await denied(db.query("update expenses set amount_paise = -1 where id = $1", [ownerRows.expenses]), "23514");
   await denied(db.query("update expenses set amount_paise = '0.12' where id = $1", [ownerRows.expenses]), "22P02");
+});
+
+test("planner indexes exist and monthly sums ignore removed Tenant shares", async () => {
+  const indexes = await db.query("select indexname from pg_indexes where schemaname = 'public'");
+  const names = indexes.rows.map((row) => row.indexname);
+  assert.ok(names.includes("expenses_owner_spent_on_active_idx"));
+  assert.ok(names.includes("tasks_owner_task_date_idx"));
+  assert.ok(names.includes("goals_owner_month_idx"));
+  await db.exec("reset role");
+  await db.query("update expenses set removed_at = now() where id = $1", [imported]);
+  const totals = await db.query("select coalesce(sum(amount_paise),0) as total from expenses where user_id=$1 and removed_at is null and spent_on >= date '2026-11-01' and spent_on < date '2026-12-01'", [alice]);
+  assert.equal(Number(totals.rows[0].total), 100);
 });

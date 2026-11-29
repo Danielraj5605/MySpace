@@ -1,6 +1,28 @@
-# MySpace · Phase 0
+# MySpace · Phases 0–5
 
 MySpace is an independent Next.js app with email/password sign-in through its own Supabase project. Use the project directory containing this README for Git and deployment. Tenant is a read-only sibling.
+
+## Build plan and current blockers
+
+The requested order is Money, Today/PWA, Month, shared identity and Tenant account linking, safe Tenant expense sync, then weekly review/export. Local implementation will continue without hosted changes.
+
+Risks include cross-project identity verification, invitation enforcement that cannot be bypassed by direct Auth calls, preserving legacy Tenant identities and data, auditing every privileged Tenant server path, and making expense removals depend only on a complete verified snapshot. Never treat a working UI as proof that identity isolation or sync is secure.
+
+The Tenant sibling at `../tentant` currently has extensive staged, unstaged and untracked changes. Per the user's instruction, do not edit it until its working tree is clean and the user explicitly provides an appropriate safe state. Shared account, Tenant changes, sync and Tenant tests therefore remain blocked. Hosted sign-up stays disabled.
+
+The owner reports that Phase 0 was applied manually to `myspace` (`govfmopcoriqaspkgbcy`) and verified in the dashboard. Do not replay or edit `20261127000001_phase_zero.sql`. All further schema work belongs in a new migration. Hosted SQL, Auth settings and deployment require approval.
+
+## Current local implementation
+
+The redesigned sign-in now redirects an existing session to `/today`. The Today route reads the signed-in user's RLS-scoped tasks, categories and same-day expenses. It supports creating and completing tasks, setting one of three priority slots, and entering an expense in paise with a category and worth tag. A new migration adds date-oriented indexes. It has not been applied to any hosted project.
+
+The local build, typecheck and existing five database policy tests pass. These tests do not verify the new Today UI against a live Supabase instance. Existing expense edit/review/month screens, goals, budgets, PWA support, signup and password reset are not implemented. Phases 1–3 are therefore incomplete.
+
+The shared account design and Tenant implementation are pending. Tenant is dirty and was left untouched. The MySpace hosted Auth provider still has public sign-up disabled. No deployment or hosted setting/database change was made.
+
+### Resume next
+
+Finish local Money editing and review, then Month, goals, budget and PWA behavior. Extend automated tests for amount parsing, totals and date boundaries before treating those screens as working. Keep shared identity and Tenant sync blocked until Tenant has a clean reviewable checkout, then implement invitation enforcement, identity linking and Tenant server authorization as a separate security review. Phase 4 hosted SQL and MySpace migration application need the user's approval with target, SQL, backup and rollback shown first.
 
 ## Local checks
 
@@ -18,7 +40,15 @@ The script signs in both accounts and uses their sessions to check direct REST r
 
 ## Hosted setup and phone check
 
-1. After approving cloud creation, choose a separate MySpace Supabase project and verify its project reference. Apply the checked-in migration using the MySpace project as the target. Keep the `private` schema outside the Data API's exposed schemas.
+### Hosted migration record
+
+The owner manually applied `20261127000001_phase_zero.sql` in the SQL Editor of the separate `myspace` project (`govfmopcoriqaspkgbcy`). The owner confirmed success, RLS on all eight tables, the expected policies, and the expected browser and service-role privileges on `private.tenant_credentials`.
+
+SQL Editor execution bypassed Supabase migration history. Treat version `20261127000001` as already applied on this project. Before any future automated migration push, reconcile the history for this version without replaying its SQL.
+
+### Setup checklist
+
+1. For a new MySpace project, verify its reference and check the hosted migration record above before applying any pending migration. Keep the `private` schema outside the Data API's exposed schemas.
 2. Provision the owner using Supabase's administrator interface. Complete the two-account test on the test instance. In the hosted project's Auth settings disable **Allow new users to sign up** and anonymous sign-ins. Local config does not change hosted settings. Keep only the owner provisioned on production. Disabling registration leaves existing test logins active.
 3. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for the MySpace hosting project before the build. Use the MySpace publishable key. For local development use the same two names in an ignored `.env.local` and run `npm run dev`. Phase 0 needs no privileged key or Tenant credential.
 4. After deployment approval, deploy the Next.js project and set the hosted Supabase Auth Site URL to the HTTPS app URL. On the phone, sign in, reload to confirm the session persists, sign out, then reload again to confirm the sign-in screen returns.

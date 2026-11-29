@@ -1,7 +1,7 @@
 # Personal Planner and Money Tracker: Project Specification
 
 > **Working name:** MySpace (placeholder, rename any time)
-> **Owner and only user:** Danielraj
+> **Users:** Multiple private users, optionally linked to Tenant flat memberships
 > **Related app:** Tenant (finished shared-flat app)
 > **Date:** 27 November 2026
 
@@ -24,7 +24,16 @@ A private app that answers three questions:
 
 ---
 
-## 2. Relationship with Tenant
+## 2. Product and account rules
+
+- One email/password identity is intended to work in MySpace and Tenant through MySpace Supabase Auth. The application databases remain separate.
+- Sign-up requires an invitation enforced by a trusted server path. Direct calls to Supabase Auth must not bypass the limit. Email confirmation and password reset are required.
+- MySpace works without Tenant or a flat. Each user's MySpace data remains private from other users, flatmates and flat admins.
+- Any verified account may create a Tenant flat or join through the existing invitation or approval process. Account creation alone grants no access to an existing flat.
+- Existing Tenant accounts link only through an authenticated, explicit linking flow. Preserve Tenant account and membership IDs and data. Never link by name, username or email alone. Keep old Tenant sign-in during transition.
+- Account deletion, identity linking, rate limits, email delivery, abuse controls and a privacy notice require explicit design and verification.
+
+## 3. Relationship with Tenant
 
 | | Tenant | MySpace |
 |---|---|---|
@@ -56,7 +65,7 @@ MySpace therefore shows **what you consumed or owe**, not your bank balance. Who
 
 ---
 
-## 3. Features
+## 4. Features
 
 ### 3.1 Money
 - **Quick add:** type `180 swiggy`. The first version reads the amount and description.
@@ -100,7 +109,7 @@ In-app payments, bank or SMS import, income and investment tracking, AI advice, 
 
 ---
 
-## 4. Screens
+## 5. Screens
 
 | Screen | Contents |
 |---|---|
@@ -115,7 +124,7 @@ Bottom navigation: **Today, Month, Money, Review**. Settings sits in the header.
 
 ---
 
-## 5. Tech stack (proposed)
+## 6. Tech stack (proposed)
 
 | Layer | Choice |
 |---|---|
@@ -128,7 +137,7 @@ Check current free-plan limits before starting, including how many Supabase proj
 
 ---
 
-## 6. Data model
+## 7. Data model
 
 Store money as **whole paise** (`bigint`): ₹180.50 is `18050`. Store calendar dates as `date`, using Asia/Kolkata to decide what "today" means.
 
@@ -200,7 +209,7 @@ Constraints:
 
 ---
 
-## 7. Tenant sync design
+## 8. Tenant sync design
 
 ### 7.1 Tenant findings (Codex source review, not checked against the live database)
 - `expenses.id` is a permanent UUID. Edits keep the ID and replace the share rows.
@@ -277,7 +286,7 @@ Background and real-time sync are not needed in version 1.
 
 ---
 
-## 8. Implementation phases
+## 9. Implementation phases
 
 Finish each phase's checks before moving on.
 
@@ -309,8 +318,15 @@ Finish each phase's checks before moving on.
 
 **Done when:** calendar and summary totals match the expense list, including month boundaries.
 
+### Shared account system (after Phase 3)
+- Use MySpace Supabase Auth as the common identity authority with confirmed email, reset flow and server-enforced invite-only registration.
+- Preserve independent application databases. Verify a trusted shared-identity token strategy before connecting Tenant.
+- Implement explicit authenticated linking for existing Tenant accounts, preserving all legacy identifiers and keeping legacy login during migration.
+- Audit every Tenant privileged-server data path for account, flat and membership authorization.
+- Preserve existing flat invitation and approval semantics. New account creation grants no flat access.
+
 ### Phase 4: Tenant sync
-- Add Tenant's token screen, revocation, export endpoint and read-only SQL function. Write proposals inside MySpace for review before applying.
+- Add Tenant's token screen, revocation, export endpoint and read-only SQL function. Keep the proposal local until separately approved for hosted application.
 - Add connect, disconnect, sync and status.
 - Apply snapshots safely.
 
@@ -332,7 +348,7 @@ Finish each phase's checks before moving on.
 
 **Done when:** you can complete a review in a few minutes and its figures match your records.
 
-### Phase 6: Improvements (only after real use)
+### Phase 6: Improvements (excluded from this build)
 Choose based on what annoys or helps you:
 - Tag and category suggestions
 - Time and money insights
@@ -342,19 +358,19 @@ Choose based on what annoys or helps you:
 
 ---
 
-## 9. Instructions for the coding agent (Codex)
+## 10. Instructions for the coding agent (Codex)
 
 1. Read this whole document first.
-2. Inspect Tenant's schema and code before designing the sync. Report where they differ from section 7. Treat Tenant as read-only.
-3. Build one phase at a time, and stop after each for review.
+2. Inspect Tenant's schema and code before designing shared identity or sync. Report where code differs from this spec.
+3. Build in order and continue without a review stop between phases.
 4. Don't add features outside the current phase.
 5. Use database migrations for schema changes.
 6. Test money parsing, totals, date boundaries, access rules and sync.
-7. Use test data. Ask before changing Tenant's live database.
+7. Use test data. Ask before changing either hosted database or Supabase settings. Never edit a dirty Tenant checkout.
 
 ---
 
-## 10. Open decisions
+## 11. Open decisions
 - [ ] Final app name
 - [ ] Starting categories
 - [ ] Whether to import older Tenant expenses or start from a chosen date (if using a start date, apply it consistently to every sync)

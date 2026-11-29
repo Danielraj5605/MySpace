@@ -2,6 +2,8 @@
 *
 !app/
 !app/**
+!lib/
+!lib/**
 !public/
 !public/**
 !next.config.mjs
